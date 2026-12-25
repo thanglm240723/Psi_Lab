@@ -1,0 +1,10 @@
+import '@fontsource/be-vietnam-pro/400.css';
+import '@fontsource/be-vietnam-pro/500.css';
+import '@fontsource/be-vietnam-pro/600.css';
+import '@fontsource/be-vietnam-pro/700.css';
+import '@fontsource/be-vietnam-pro/700-italic.css';
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource/stix-two-text/500.css';
+import '@fontsource/stix-two-text/500-italic.css';
+import './app.css';
+import './main.js';

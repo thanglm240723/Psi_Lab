@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="vi" data-room="dark">
+  <head>
+    <meta charset="utf-8" />
+    <title>Physics Sandbox</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+  </head>
+  <body>
+    <header id="top">
+      <h1>Physics Sandbox</h1>
+      <div class="seg" id="dim" hidden>
+        <button data-d="3" aria-pressed="true">3D</button><button data-d="2" aria-pressed="false">2D và cách tính</button>
+      </div>
+      <div class="grp">
+        <button id="undo" class="ic" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác">
+          <svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -4)" /></svg>
+        </button>
+        <button id="redo" class="ic" title="Làm lại (Ctrl+Y)" aria-label="Làm lại">
+          <svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0 0 12" transform="translate(0 -4)" /></svg>
+        </button>
+      </div>
+      <nav class="grp">
+        <button id="b-lib">Chương trình</button>
+        <button id="b-sky">Bầu trời</button>
+        <button id="b-free">Bàn lab tự do</button>
+        <button id="b-find" class="ic" title="Tìm và ra lệnh (Ctrl+K)" aria-label="Tìm và ra lệnh">
+          <svg viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4.5 4.5" />
+          </svg>
+        </button>
+        <button id="b-share" class="pri">Lưu và chia sẻ</button>
+      </nav>
+    </header>
+    <main>
+      <div id="cap">
+        <nav id="crumb" hidden>
+          <button class="ic" id="c-prev" title="Bài trước" aria-label="Bài trước">
+            <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg></button
+          ><button id="c-at"></button
+          ><button class="ic" id="c-next" title="Bài sau" aria-label="Bài sau">
+            <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+          </button>
+        </nav>
+        <input id="title" aria-label="Tên thí nghiệm" maxlength="60" spellcheck="false" />
+        <p id="formula" class="fm"></p>
+      </div>
+      <section id="stage" aria-label="Bàn thí nghiệm 3D">
+        <div id="boot">Đang dọn bàn thí nghiệm…</div>
+        <div id="labels"></div>
+      </section>
+      <section id="flat" hidden aria-label="Con lắc đơn 2D và cách tính"></section>
+      <aside id="rail" aria-label="Thư viện dụng cụ"></aside>
+      <aside id="insp" aria-label="Thông số"></aside>
+      <aside id="tins" aria-label="Thông số và cách tính"></aside>
+      <button id="b-insp" hidden>
+        <svg viewBox="0 0 24 24">
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+          <circle cx="16" cy="7" r="2" />
+          <circle cx="8" cy="17" r="2" /></svg
+        >Thông số
+      </button>
+      <p id="mode" hidden></p>
+      <div id="views">
+        <button id="b-tray" aria-expanded="false" aria-controls="rail">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg><span>Thêm dụng cụ</span>
+        </button>
+        <button id="b-more" aria-expanded="false" aria-controls="more">
+          <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4zM19 16v4M17 18h4" /></svg>Khám
+          phá sâu
+        </button>
+        <div id="more" hidden></div>
+        <p id="hint">
+          <span></span
+          ><button class="ic" aria-label="Ẩn gợi ý">
+            <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
+        </p>
+        <button
+          id="b-room"
+          class="ic"
+          title="Phông nền và ánh sáng"
+          aria-label="Phông nền và ánh sáng"
+          aria-expanded="false"
+          aria-controls="look"
+        >
+          <svg viewBox="0 0 24 24"><path d="M9 3h6l4 9H5zM12 12v6M8 21h8" /></svg>
+        </button>
+        <div id="look" hidden></div>
+        <button id="b-snd" class="ic" aria-pressed="true" title="Âm thanh va chạm" aria-label="Âm thanh va chạm"></button>
+        <button id="b-show" aria-expanded="false" aria-controls="show">Hiển thị</button>
+        <div id="show" hidden></div>
+      </div>
+      <section id="dock">
+        <div id="bar">
+          <button id="rew" class="ic" title="Về đầu (R)" aria-label="Về đầu">
+            <svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z" /></svg>
+          </button>
+          <button id="play" title="Chạy hoặc dừng (phím cách)" aria-label="Chạy">
+            <svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" /></svg>
+          </button>
+          <button id="next" class="ic" title="Tiến một khung" aria-label="Tiến một khung">
+            <svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z" /></svg>
+          </button>
+          <output id="clock">0,000</output>
+          <div id="tl">
+            <div id="marks"></div>
+            <input id="time" type="range" min="0" max="1" step="any" value="0" aria-label="Tua thời gian" />
+          </div>
+          <select id="speed" aria-label="Tốc độ">
+            <option value=".1">0,1×</option>
+            <option value=".25">0,25×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="5">5×</option>
+            <option value="10">10×</option>
+          </select>
+        </div>
+      </section>
+    </main>
+    <div id="split" hidden>
+      <p class="a"></p>
+      <p class="b"></p>
+      <button>Tắt so sánh</button>
+    </div>
+    <section id="deck" hidden aria-label="Trình chiếu">
+      <div class="body" aria-live="polite"></div>
+      <div class="bar">
+        <button class="ic" data-d="prev" title="Trước (←)" aria-label="Trước">
+          <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg>
+        </button>
+        <span class="pg"></span>
+        <button class="ic" data-d="next" title="Sau (→)" aria-label="Sau">
+          <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+        </button>
+        <button data-d="exit">Thoát</button>
+      </div>
+    </section>
+    <p id="rec" hidden role="status"></p>
+    <section id="board" hidden aria-label="Lực và chuyển động"></section>
+    <dialog id="dlg"></dialog>
+    <div id="toast" role="status"></div>
+    <script>
+      setTimeout(() => {
+        const b = document.getElementById('boot');
+        if (!b.classList.contains('off'))
+          b.textContent = 'Chưa tải được bộ dựng hình 3D. Hãy bật tăng tốc phần cứng của trình duyệt, rồi tải lại trang.';
+      }, 20000);
+    </script>
+    <script type="module" src="/src/index.js"></script>
+  </body>
+</html>

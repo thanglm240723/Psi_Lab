@@ -1,0 +1,51 @@
+import { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { Experiment } from '../../core/types';
+import { Pendulum } from '../../engine/classical/simple';
+import { Arrow, Curve, Trail } from '../../render/lines';
+import { Grid } from '../../render/Stage';
+import { useDrag, useScene } from '../../render/context';
+import { C, F } from '../../render/theme';
+import { KUP, num, sel, ser } from '../_kit';
+import { calc } from './calc';
+import { Flat } from './Flat';
+const S = 2.6;
+function Scene({ sim }: { sim: Pendulum }) {
+  const { layers, view } = useScene(), b = useRef<THREE.Mesh>(null!), pos = (o: THREE.Vector3) => o.set(Math.sin(sim.y[0]) * sim.p.L * S, -Math.cos(sim.y[0]) * sim.p.L * S, 0);
+  const drag = useDrag([0, 0, 1], { move: (p) => sim.hold(Math.atan2(p.x, -(p.y - 2.4))), end: () => sim.release() });
+  useFrame(() => { if (!b.current) return; pos(b.current.position); b.current.scale.setScalar(0.07 * sim.p.r); });
+  if (view === '2d') return null; // covered by the flat diagram
+  return <group position={[0, 2.4, 0]}>
+    {layers.grid && <group rotation-x={Math.PI / 2} position-z={-1.5}><Grid size={34} /></group>}
+    <mesh position-y={0.12}><boxGeometry args={[1.6, 0.16, 0.9]} /><meshStandardMaterial color="#22396e" metalness={0.5} roughness={0.4} /></mesh>
+    <Curve max={2} width={3} add={false} color="#c8d8ff" fill={(l) => { const v = pos(new THREE.Vector3()); l.p.set([0, 0, 0, v.x, v.y, 0]); return 2; }} />
+    <Curve max={40} width={1.8} color={C.yellow} fill={(l) => { for (let i = 0; i < 40; i++) { const a = (sim.y[0] * i) / 39; l.p.set([Math.sin(a) * 0.9, -Math.cos(a) * 0.9, 0], 3 * i); } return 40; }} />
+    <Curve max={2} width={1} color={C.mute} fill={(l) => { l.p.set([0, 0, 0, 0, -sim.p.L * S - 0.6, 0]); return 2; }} />
+    <mesh ref={b} {...drag}><sphereGeometry args={[1, 40, 28]} /><meshStandardMaterial color={C.cyan} metalness={0.35} roughness={0.22} emissive={C.cyan} emissiveIntensity={0.2} /></mesh>
+    {layers.trail && <Trail color={C.cyan} max={260} get={pos} />}
+    {layers.grav && <Arrow color={F.grav} get={(o, d) => { pos(o); d.set(0, -sim.p.m * sim.g * 0.12, 0); }} />}
+    {layers.ten && <Arrow color={F.normal} get={(o, d) => { pos(o); const T = sim.read().ten * 0.12; d.set(-Math.sin(sim.y[0]) * T, Math.cos(sim.y[0]) * T, 0); }} />}
+    {layers.vel && <Arrow color={F.vel} get={(o, d) => { pos(o); const v = sim.p.L * sim.y[1] * 0.4; d.set(Math.cos(sim.y[0]) * v, Math.sin(sim.y[0]) * v, 0); }} />}
+    {layers.drag && <Arrow color={C.orange} get={(o, d) => { pos(o); const a = (-Math.sign(sim.y[1]) * sim.read().Fc * 1.3) / Math.max(sim.maxDrag(), 1e-9); d.set(Math.cos(sim.y[0]) * a, Math.sin(sim.y[0]) * a, 0); }} />}
+  </group>;
+}
+export default {
+  id: 'pendulum', order: 9, cat: 'classical', level: 1, rate: 1, timeUnit: 's', camera: { pos: [2.5, 0.8, 12.5], target: [0, 0.2, 0] }, Scene, Flat, calc, views: [{ key: '3d', label: ['3D', '3D'] }, { key: '2d', label: ['2D và cách tính', '2D and working'], flat: true }], create: (p) => new Pendulum(p),
+  title: ['Con lắc đơn', 'Simple pendulum'], short: ['Chu kỳ có thật sự không phụ thuộc góc thả? Chỉ gần đúng thôi.', 'Is the period really independent of the swing? Only approximately.'], hint: ['Kéo quả nặng rồi thả', 'Pull the bob and let go'],
+  params: [
+    num('L', ['Chiều dài dây', 'Length'], ['Dây dài gấp 4 thì chu kỳ gấp đôi.', 'Four times the length doubles the period.'], 0.25, 2, 0.05, 1, 'm', { reset: true, sym: 'L' }), num('th0', ['Góc thả', 'Release angle'], ['Góc càng lớn, công thức góc nhỏ càng sai.', 'The larger the angle, the worse the small-angle formula.'], 1, 175, 1, 60, '°', { reset: true, sym: '\\theta_0' }), num('m', ['Khối lượng', 'Mass'], ['Không đổi chu kỳ. Quả nhẹ tắt dần nhanh hơn quả nặng cùng cỡ.', 'Does not change the period. A light bob dies out faster than a heavy one of the same size.'], 0.05, 5, 0.05, 1, 'kg', { sym: 'm' }),
+    sel('place', ['Nơi làm thí nghiệm', 'Location'], ['Gia tốc trọng trường là hằng số của từng nơi.', 'Gravity is a constant of each place.'], [['earth', ['Trái Đất, 9,81 m/s²', 'Earth, 9.81 m/s²']], ['moon', ['Mặt Trăng, 1,62 m/s²', 'Moon, 1.62 m/s²']], ['mars', ['Sao Hỏa, 3,71 m/s²', 'Mars, 3.71 m/s²']], ['jupiter', ['Sao Mộc, 24,79 m/s²', 'Jupiter, 24.79 m/s²']]], 'earth', { reset: true, sym: 'g' }),
+    num('rho', ['Mật độ không khí', 'Air density'], ['0 là chân không, không khí thường là 1,2. Lực cản tỉ lệ với bình phương tốc độ.', '0 is vacuum, ordinary air is 1.2. Drag grows with speed squared.'], 0, 20, 0.1, 0, 'kg/m³', { sym: '\\rho' }), num('r', ['Bán kính quả nặng', 'Bob radius'], ['Quả to cản gió nhiều hơn.', 'A bigger bob meets more air.'], 1, 8, 0.1, 4, 'cm', { sym: 'r' }), num('fr', ['Ma sát điểm treo', 'Pivot friction'], ['Mô men cản không đổi, làm con lắc dừng hẳn.', 'A constant torque that brings it to a full stop.'], 0, 500, 1, 0, 'mN·m', { sym: 'M' }),
+  ],
+  layers: [{ key: 'grav', label: ['Trọng lực', 'Gravity'], color: F.grav, def: true }, { key: 'ten', label: ['Lực căng dây', 'Tension'], color: F.normal, def: true }, { key: 'vel', label: ['Vận tốc', 'Velocity'], color: F.vel, def: true }, { key: 'drag', label: ['Lực cản (vẽ phóng to)', 'Drag (enlarged)'], color: C.orange, def: true }, { key: 'trail', label: ['Quỹ đạo', 'Path'], def: true }, { key: 'grid', label: ['Lưới', 'Grid'], def: true }],
+  readouts: [{ key: 'th', label: ['Góc', 'Angle'], unit: '°', digits: 1 }, { key: 'w', label: ['Tốc độ góc', 'Angular velocity'], unit: 'rad/s', digits: 2 }, { key: 'T', label: ['Chu kỳ đo được', 'Measured period'], unit: 's', digits: 4 }, { key: 'Texact', label: ['Chu kỳ chính xác', 'Exact period'], unit: 's', digits: 4 }, { key: 'T0', label: ['Công thức góc nhỏ', 'Small-angle formula'], unit: 's', digits: 4 }, { key: 'ten', label: ['Lực căng', 'Tension'], unit: 'N', digits: 2 }, { key: 'E', label: ['Tổng năng lượng', 'Total energy'], unit: 'J' }, { key: 'amp', label: ['Biên độ còn lại', 'Amplitude left'], unit: '°', digits: 1 }, { key: 'Epc', label: ['Cơ năng còn lại', 'Energy left'], unit: '%', digits: 1 }, { key: 'Fc', label: ['Lực cản', 'Drag force'], unit: 'mN', digits: 2 }],
+  charts: [{ type: 'time', key: 'th', title: ['Góc: thật và gần đúng', 'Angle: true and approximate'], unit: '°', series: [ser('th', 'Thật', 'True', C.cyan), ser('small', 'Góc nhỏ', 'Small-angle', C.orange, true)] }, { type: 'time', key: 'w', title: ['Tốc độ góc và gia tốc góc', 'Angular velocity and acceleration'], unit: 'rad/s, rad/s²', series: [ser('w', 'ω', 'ω', F.vel), ser('al', 'α', 'α', F.acc)] }, { type: 'time', key: 'e', title: ['Năng lượng', 'Energy'], unit: 'J', series: [KUP.K, KUP.U, KUP.E] }],
+  presets: [{ name: ['Góc nhỏ', 'Small angle'], note: ['Hai đường gần như trùng nhau.', 'The two curves almost coincide.'], p: { th0: 8 } }, { name: ['Góc rất lớn', 'Very large angle'], note: ['Con lắc nán lại ở trên cao, chu kỳ dài hơn hẳn.', 'It lingers near the top and the period grows a lot.'], p: { th0: 170 } }, { name: ['Con lắc giây', 'Seconds pendulum'], note: ['Dài 0,994 m thì mỗi nhịp đúng 1 giây.', 'At 0.994 m each swing takes one second.'], p: { L: 1, th0: 5 } }, { name: ['Tắt dần', 'Damped'], note: ['Ma sát điểm treo lấy đi gần như cùng một góc sau mỗi nhịp, rồi con lắc dừng hẳn.', 'Pivot friction takes nearly the same angle off every swing, then it stops for good.'], p: { rho: 1.2, fr: 200 } }, { name: ['Bài mẫu 2D', 'Worked 2D example'], note: ['Dây 0,8 m, quả 200 g, thả từ 35°: công thức góc nhỏ cho 1,794 s, chu kỳ thật 1,837 s.', '0.8 m string, 200 g bob, released at 35°: the small-angle formula gives 1.794 s, the true period is 1.837 s.'], p: { L: 0.8, th0: 35, m: 0.2, r: 2.5 }, view: '2d' }],
+  learn: {
+    what: [['Trọng lực luôn kéo quả nặng về vị trí thấp nhất, quán tính đưa nó vượt qua. Hai thứ thay phiên nhau tạo thành dao động.', 'Gravity pulls the bob back to the bottom, inertia carries it past. Taking turns, they make an oscillation.'], ['Công thức quen thuộc chỉ đúng khi góc nhỏ. Ở 60° chu kỳ thật dài hơn khoảng 7%.', 'The familiar formula only holds for small angles. At 60° the true period is about 7% longer.']],
+    formulas: [{ tex: '\\ddot\\theta = -\\frac{g}{L}\\sin\\theta - \\frac{\\rho C S L}{2m}|\\dot\\theta|\\dot\\theta - \\frac{M}{mL^2}\\operatorname{sgn}\\dot\\theta', note: ['Phương trình đầy đủ được giải ở đây: trọng lực, lực cản không khí, ma sát điểm treo.', 'The full equation solved here: gravity, air drag, pivot friction.'] }, { tex: 'T_0 = 2\\pi\\sqrt{L/g}', note: ['Chu kỳ khi góc nhỏ.', 'Small-angle period.'] }, { tex: 'T = \\frac{4}{\\sqrt{g/L}}\\,K\\!\\left(\\sin\\tfrac{\\theta_0}{2}\\right)', note: ['Chu kỳ chính xác, với K là tích phân elliptic.', 'Exact period, with K the elliptic integral.'] }],
+    steps: [['Thả ở 8° và so ba giá trị chu kỳ.', 'Release at 8° and compare the three periods.'], ['Tăng góc thả từng bước, ghi lại chu kỳ đo được.', 'Raise the angle step by step and note the measured period.'], ['Đổi khối lượng: chu kỳ không đổi.', 'Change the mass: the period does not.']], questions: [{ q: ['Trên Mặt Trăng, đồng hồ quả lắc chạy nhanh hay chậm?', 'Does a pendulum clock run fast or slow on the Moon?'], a: ['Chậm khoảng 2,5 lần, vì chu kỳ tỉ lệ với 1/√g.', 'About 2.5 times slower, since the period scales as 1/√g.'] }],
+    assume: ['Dây thẳng cứng không khối lượng, quả nặng là chất điểm.', 'Rigid massless rod, point-like bob.'], method: ['Runge-Kutta bậc 4, bước 1 ms; ma sát điểm treo áp dưới dạng xung lượng hai đầu mỗi bước. Chu kỳ đo từ các lần qua điểm thấp nhất.', '4th-order Runge-Kutta, 1 ms step; pivot friction is applied as an impulse at both ends of each step. Period is measured from passes through the bottom.'], units: ['SI. 1 m dài 2,6 đơn vị màn hình, lực 0,12 đơn vị mỗi newton. Quả nặng vẽ to hơn thật, mũi tên lực cản vẽ phóng to.', 'SI. 1 m is 2.6 screen units, forces 0.12 units per newton. The bob is drawn larger than life and the drag arrow is enlarged.'], reality: ['Hệ số cản lấy cố định 0,47 và bỏ qua lực cản lên dây. Dây mềm sẽ chùng khi góc lớn hơn 90°.', 'The drag coefficient is fixed at 0.47 and drag on the string is ignored. A flexible string would go slack beyond 90°.'],
+  },
+} satisfies Experiment as Experiment;
